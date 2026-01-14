@@ -38,6 +38,7 @@ export const VALID_TOOLS = [
     'julia',
     'jmh',
     'benchmarkdotnet',
+    'custom',
     'customBiggerIsBetter',
     'customSmallerIsBetter',
 ] as const;

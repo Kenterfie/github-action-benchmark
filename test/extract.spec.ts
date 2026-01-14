@@ -140,6 +140,10 @@ describe('extractResult()', function () {
             file: 'customBiggerIsBetter_output.json',
         },
         {
+            tool: 'custom',
+            file: 'custom_output.json',
+        },
+        {
             tool: 'customSmallerIsBetter',
             file: 'customSmallerIsBetter_output.json',
         },

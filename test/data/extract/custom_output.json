@@ -1,0 +1,38 @@
+[
+    {
+        "name": "Throughput",
+        "unit": "req/s",
+        "value": 1500,
+        "isBiggerBetter": true,
+        "minThreshold": 1000,
+        "maxThreshold": 5000
+    },
+    {
+        "name": "Latency",
+        "unit": "ms",
+        "value": 45,
+        "isBiggerBetter": false,
+        "minThreshold": 10,
+        "maxThreshold": 100
+    },
+    {
+        "name": "Memory Usage",
+        "unit": "MB",
+        "value": 256,
+        "range": "± 10",
+        "isBiggerBetter": false,
+        "minThreshold": 100,
+        "maxThreshold": 512
+    },
+    {
+        "name": "Cache Hit Rate",
+        "unit": "%",
+        "value": 95.5,
+        "range": "± 2",
+        "isBiggerBetter": true,
+        "minThreshold": 80,
+        "maxThreshold": 100,
+        "extra": "Cache statistics for the last hour"
+    }
+]
+

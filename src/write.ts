@@ -82,11 +82,24 @@ function biggerIsBetter(tool: ToolType): boolean {
             return false;
         case 'benchmarkdotnet':
             return false;
+        case 'custom':
+            // For custom tool, individual benchmarks define their own direction
+            return false; // This is the fallback default
         case 'customBiggerIsBetter':
             return true;
         case 'customSmallerIsBetter':
             return false;
     }
+}
+
+// Helper function to determine if bigger is better for a specific benchmark
+function isBiggerBetterForBenchmark(tool: ToolType, benchmark: BenchmarkResult): boolean {
+    // If the benchmark has its own isBiggerBetter field, use it
+    if (benchmark.isBiggerBetter !== undefined) {
+        return benchmark.isBiggerBetter;
+    }
+    // Otherwise fall back to the tool-wide default
+    return biggerIsBetter(tool);
 }
 
 interface Alert {
@@ -149,6 +162,37 @@ function floatStr(n: number) {
     return n.toString();
 }
 
+// Convert ratio to percentage (e.g., 2.5 -> 150.00%)
+function ratioToPercentage(ratio: number): string {
+    if (!Number.isFinite(ratio)) {
+        return ratio > 0 ? '+∞%' : '-∞%';
+    }
+    const percentage = (ratio - 1) * 100;
+    return `${percentage.toFixed(2)}%`;
+}
+
+// Check if benchmark change is within acceptable thresholds
+// Returns: 'good', 'bad', or 'neutral'
+function checkThresholdStatus(
+    tool: ToolType,
+    prev: BenchmarkResult,
+    current: BenchmarkResult,
+): 'good' | 'bad' | 'neutral' {
+    // If benchmark has explicit thresholds, use them
+    if (current.minThreshold !== undefined || current.maxThreshold !== undefined) {
+        if (current.value < current.minThreshold! || current.value > current.maxThreshold!) {
+            return 'bad';
+        }
+        return 'good';
+    }
+
+    // Otherwise, use directional comparison
+    const isBigger = isBiggerBetterForBenchmark(tool, current);
+    const improved = isBigger ? current.value > prev.value : current.value < prev.value;
+
+    return improved ? 'good' : 'bad';
+}
+
 function strVal(b: BenchmarkResult): string {
     let s = `\`${b.value}\` ${b.unit}`;
     if (b.range) {
@@ -176,8 +220,8 @@ export function buildComment(
         '',
         expandableDetails ? '<details>' : '',
         '',
-        `| Benchmark suite | Current: ${curSuite.commit.id} | Previous: ${prevSuite.commit.id} | Ratio |`,
-        '|-|-|-|-|',
+        `| Benchmark suite | Current: ${curSuite.commit.id} | Previous: ${prevSuite.commit.id} | Ratio | Change |`,
+        '|-|-|-|-|-|',
     ];
 
     for (const current of curSuite.benches) {
@@ -186,10 +230,15 @@ export function buildComment(
 
         if (prev) {
             const ratio = getRatio(curSuite.tool, prev, current);
+            const percentage = ratioToPercentage(ratio);
+            const status = checkThresholdStatus(curSuite.tool, prev, current);
 
-            line = `| \`${current.name}\` | ${strVal(current)} | ${strVal(prev)} | \`${floatStr(ratio)}\` |`;
+            // Add emoji indicator: ✅ for good, ⚠️ for bad, ➡️ for neutral
+            const indicator = status === 'good' ? '✅' : status === 'bad' ? '⚠️' : '➡️';
+
+            line = `| \`${current.name}\` | ${strVal(current)} | ${strVal(prev)} | \`${percentage}\` | ${indicator} |`;
         } else {
-            line = `| \`${current.name}\` | ${strVal(current)} | | |`;
+            line = `| \`${current.name}\` | ${strVal(current)} | | | ✨ |`;
         }
 
         lines.push(line);
@@ -212,20 +261,24 @@ function buildAlertComment(
     // Do not show benchmark name if it is the default value 'Benchmark'.
     const benchmarkText = benchName === 'Benchmark' ? '' : ` **'${benchName}'**`;
     const title = threshold === 0 ? '# Performance Report' : '# :warning: **Performance Alert** :warning:';
-    const thresholdString = floatStr(threshold);
+    const thresholdPercent = threshold === 0 ? '0%' : `${(threshold * 100).toFixed(0)}%`;
     const lines = [
         title,
         '',
         `Possible performance regression was detected for benchmark${benchmarkText}.`,
-        `Benchmark result of this commit is worse than the previous benchmark result exceeding threshold \`${thresholdString}\`.`,
+        `Benchmark result of this commit is worse than the previous benchmark result exceeding threshold \`${thresholdPercent}\`.`,
         '',
-        `| Benchmark suite | Current: ${curSuite.commit.id} | Previous: ${prevSuite.commit.id} | Ratio |`,
-        '|-|-|-|-|',
+        `| Benchmark suite | Current: ${curSuite.commit.id} | Previous: ${prevSuite.commit.id} | Ratio | Change |`,
+        '|-|-|-|-|-|',
     ];
 
     for (const alert of alerts) {
         const { current, prev, ratio } = alert;
-        const line = `| \`${current.name}\` | ${strVal(current)} | ${strVal(prev)} | \`${floatStr(ratio)}\` |`;
+        const percentage = ratioToPercentage(ratio);
+        const status = checkThresholdStatus(curSuite.tool, prev, current);
+        const indicator = status === 'good' ? '✅' : '⚠️';
+
+        const line = `| \`${current.name}\` | ${strVal(current)} | ${strVal(prev)} | \`${percentage}\` | ${indicator} |`;
         lines.push(line);
     }
 
@@ -548,7 +601,7 @@ async function handleSummary(benchName: string, currBench: Benchmark, prevBench:
 function getRatio(tool: ToolType, prev: BenchmarkResult, current: BenchmarkResult) {
     if (prev.value === 0 && current.value === 0) return 1;
 
-    return biggerIsBetter(tool)
+    return isBiggerBetterForBenchmark(tool, current)
         ? prev.value / current.value // e.g. current=100, prev=200
         : current.value / prev.value; // e.g. current=200, prev=100
 }
