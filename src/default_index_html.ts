@@ -121,6 +121,7 @@ export const DEFAULT_INDEX_HTML = String.raw`<!DOCTYPE html>
           julia: '#a270ba',
           jmh: '#b07219',
           benchmarkdotnet: '#178600',
+          custom: '#4a90e2',
           customBiggerIsBetter: '#38ff38',
           customSmallerIsBetter: '#ff3838',
           _: '#333333'

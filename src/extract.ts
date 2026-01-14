@@ -10,6 +10,9 @@ export const BenchmarkResult = z.object({
     range: z.coerce.string().optional(),
     unit: z.coerce.string(),
     extra: z.coerce.string().optional(),
+    isBiggerBetter: z.boolean().optional(),
+    minThreshold: z.number().optional(),
+    maxThreshold: z.number().optional(),
 });
 
 export type BenchmarkResult = z.infer<typeof BenchmarkResult>;
@@ -724,6 +727,9 @@ export async function extractResult(config: Config): Promise<Benchmark> {
             break;
         case 'benchmarkdotnet':
             benches = extractBenchmarkDotnetResult(output);
+            break;
+        case 'custom':
+            benches = extractCustomBenchmarkResult(output);
             break;
         case 'customBiggerIsBetter':
             benches = extractCustomBenchmarkResult(output);

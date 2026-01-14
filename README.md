@@ -56,15 +56,56 @@ All benchmark charts from above workflows are gathered in GitHub pages:
 
 https://benchmark-action.github.io/github-action-benchmark/dev/bench/
 
-Additionally, even though there is no explicit example for them, you can use
-`customBiggerIsBetter` and `customSmallerIsBetter` to use this
-action and create your own graphs from your own benchmark data. The name in
-these tools define which direction "is better" for your benchmarks.
+Additionally, you can use `custom`, `customBiggerIsBetter`, and `customSmallerIsBetter` 
+to use this action and create your own graphs from your own benchmark data.
 
-Every entry in the JSON file you provide only needs to provide `name`, `unit`,
-and `value`. You can also provide optional `range` (results' variance) and
-`extra` (any additional information that might be useful to your benchmark's
-context) properties. Like this:
+- `custom`: Allows specifying per-benchmark configuration including direction (bigger or smaller is better) and optional min/max thresholds
+- `customBiggerIsBetter`: All benchmarks where bigger values are better (e.g., throughput)
+- `customSmallerIsBetter`: All benchmarks where smaller values are better (e.g., latency)
+
+#### Using the "custom" type
+
+The `custom` tool type provides the most flexibility. Each benchmark entry in your JSON file can specify its own `isBiggerBetter` value along with optional min/max thresholds.
+
+Required fields for each entry:
+- `name`: Name of the benchmark
+- `value`: Numeric benchmark result
+- `unit`: Unit of measurement
+
+Optional fields:
+- `isBiggerBetter`: Boolean indicating if bigger values are better (defaults to `false`)
+- `minThreshold`: Minimum acceptable value for alerts
+- `maxThreshold`: Maximum acceptable value for alerts
+- `range`: Results' variance (e.g., "±0.5" or "3")
+- `extra`: Additional context information for tooltips
+
+Example using the `custom` type:
+
+```json
+[
+    {
+        "name": "API Throughput",
+        "unit": "req/s",
+        "value": 150,
+        "isBiggerBetter": true,
+        "minThreshold": 100,
+        "maxThreshold": 200,
+        "range": "±5"
+    },
+    {
+        "name": "Response Time",
+        "unit": "ms",
+        "value": 45,
+        "isBiggerBetter": false,
+        "maxThreshold": 100,
+        "extra": "p99 latency measurement"
+    }
+]
+```
+
+#### Using the legacy custom types
+
+You can still use `customBiggerIsBetter` and `customSmallerIsBetter` for simpler use cases:
 
 ```json
 [
@@ -383,7 +424,7 @@ Name of the benchmark. This value must be identical across all benchmarks in you
 - Default: N/A
 
 Tool for running benchmark. The value must be one of `"cargo"`, `"go"`, `"benchmarkjs"`, `"pytest"`,
-`"googlecpp"`, `"catch2"`, `"julia"`, `"jmh"`, `"benchmarkdotnet"`,`"benchmarkluau"`, `"customBiggerIsBetter"`, `"customSmallerIsBetter"`.
+`"googlecpp"`, `"catch2"`, `"julia"`, `"jmh"`, `"benchmarkdotnet"`,`"benchmarkluau"`, `"custom"`, `"customBiggerIsBetter"`, `"customSmallerIsBetter"`.
 
 #### `output-file-path` (Required)
 

@@ -1,0 +1,29 @@
+name: Custom Benchmark Example Workflow
+on:
+  push:
+    branches:
+      - master
+jobs:
+  benchmark:
+    name: Custom Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate benchmark results
+        run: |
+          # Example: Your benchmark script that generates JSON output
+          # In this example, we're using the sample benchmark-results.json
+          echo "Running custom benchmarks..."
+      - name: Store benchmark result
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: Custom Benchmark Results
+          tool: 'custom'
+          output-file-path: examples/custom/benchmark-results.json
+          gh-pages-branch: gh-pages
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          auto-push: true
+          comment-on-alert: true
+          fail-on-alert: false
+          alert-threshold: 150%
+
